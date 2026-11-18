@@ -113,7 +113,7 @@ class Subscriptions extends Component
     private function getChartData(): array
     {
         $paid = fn (): Builder => clone $this->paidSubscriptionQuery();
-        $hasLedger = SubscriptionPayment::query()->exists();
+        $hasLedger = SubscriptionPayment::ledgerReady();
 
         // Revenue by plan — one ledger row per actual payment (renewals included).
         $revenueByPlan = $hasLedger
@@ -199,7 +199,7 @@ class Subscriptions extends Component
         }
 
         $plans = SubscriptionPlan::active()->get();
-        $hasLedger = SubscriptionPayment::query()->exists();
+        $hasLedger = SubscriptionPayment::ledgerReady();
 
         $stats = [
             'total_active' => Subscription::active()->count(),

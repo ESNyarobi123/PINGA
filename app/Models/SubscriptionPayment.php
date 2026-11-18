@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Schema;
 
 class SubscriptionPayment extends Model
 {
@@ -19,6 +20,26 @@ class SubscriptionPayment extends Model
         'payment_method',
         'paid_at',
     ];
+
+    /**
+     * The subscription ledger only exists after its migration has run.
+     *
+     * Old deployments (and a database restored from an older dump) can be missing
+     * this table; revenue screens must fall back to `subscriptions.amount_paid`
+     * instead of throwing a 500.
+     */
+    public static function tableReady(): bool
+    {
+        return Schema::hasTable((new static)->getTable());
+    }
+
+    /**
+     * True when the ledger table exists AND already holds rows worth using.
+     */
+    public static function ledgerReady(): bool
+    {
+        return static::tableReady() && static::query()->exists();
+    }
 
     protected function casts(): array
     {

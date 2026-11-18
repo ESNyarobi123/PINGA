@@ -306,7 +306,9 @@ class Malipo extends Component
 
     private function subscriptionRevenue(): float
     {
-        $ledger = (float) SubscriptionPayment::query()->sum('amount');
+        $ledger = SubscriptionPayment::tableReady()
+            ? (float) SubscriptionPayment::query()->sum('amount')
+            : 0.0;
 
         if ($ledger > 0) {
             return $ledger;
@@ -320,15 +322,17 @@ class Malipo extends Component
 
     private function subscriptionRevenueBetween(\Carbon\CarbonInterface $from, \Carbon\CarbonInterface $to): float
     {
-        $ledger = (float) SubscriptionPayment::query()
-            ->whereBetween('paid_at', [$from, $to])
-            ->sum('amount');
+        $ledger = SubscriptionPayment::tableReady()
+            ? (float) SubscriptionPayment::query()
+                ->whereBetween('paid_at', [$from, $to])
+                ->sum('amount')
+            : 0.0;
 
         if ($ledger > 0) {
             return $ledger;
         }
 
-        // Legacy fallback: subscriptions without ledger rows.
+        // Legacy fallback: subscriptions without ledger rows (or no ledger table yet).
         return (float) Subscription::query()
             ->whereIn('status', ['active', 'expired'])
             ->where('payment_status', 'completed')
@@ -645,10 +649,12 @@ class Malipo extends Component
      */
     public function subscriptionMonthlyTotalByPlan(string $planSlug): float
     {
-        $ledgerTotal = (float) SubscriptionPayment::query()
-            ->where('plan_slug', $planSlug)
-            ->where('paid_at', '>=', now()->startOfMonth())
-            ->sum('amount');
+        $ledgerTotal = SubscriptionPayment::tableReady()
+            ? (float) SubscriptionPayment::query()
+                ->where('plan_slug', $planSlug)
+                ->where('paid_at', '>=', now()->startOfMonth())
+                ->sum('amount')
+            : 0.0;
 
         if ($ledgerTotal > 0) {
             return $ledgerTotal;

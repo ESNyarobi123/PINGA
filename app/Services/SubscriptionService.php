@@ -142,7 +142,8 @@ class SubscriptionService
             return;
         }
 
-        if (SubscriptionPayment::query()->where('subscription_id', $placeholder->id)->exists()) {
+        if (SubscriptionPayment::tableReady()
+            && SubscriptionPayment::query()->where('subscription_id', $placeholder->id)->exists()) {
             return;
         }
 
@@ -277,7 +278,9 @@ class SubscriptionService
         string $paymentMethod,
         ?float $amount = null,
     ): void {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('subscription_payments')) {
+        if (! SubscriptionPayment::tableReady()) {
+            // Ledger migration has not run on this database yet; the revenue screens
+            // fall back to subscriptions.amount_paid in that case.
             return;
         }
 
