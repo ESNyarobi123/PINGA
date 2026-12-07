@@ -39,10 +39,10 @@ class Settings extends Component
         'settings.snippe_api_key' => 'nullable|string|max:255',
         'settings.snippe_secret_key' => 'nullable|string|max:255',
         'settings.snippe_webhook_url' => 'nullable|url|max:500',
-        'settings.email_driver' => 'required|in:smtp,mailgun,ses,sendmail',
-        'settings.mail_host' => 'nullable|required_if:email_driver,smtp|string|max:255',
-        'settings.mail_port' => 'nullable|required_if:email_driver,smtp|integer|min:1|max:65535',
-        'settings.mail_username' => 'nullable|required_if:email_driver,smtp|string|max:255',
+        'settings.email_driver' => 'required|in:smtp,mailgun,ses,sendmail,log',
+        'settings.mail_host' => 'nullable|required_if:settings.email_driver,smtp|string|max:255',
+        'settings.mail_port' => 'nullable|required_if:settings.email_driver,smtp|integer|min:1|max:65535',
+        'settings.mail_username' => 'nullable|required_if:settings.email_driver,smtp|string|max:255',
         'settings.mail_password' => 'nullable|string|max:255',
         'settings.mail_encryption' => 'nullable|in:tls,ssl',
         'settings.mail_from_address' => 'nullable|email|max:255',
@@ -75,13 +75,13 @@ class Settings extends Component
         'settings.notification_channels.*' => 'in:email,push,sms,database',
         'settings.enable_sms_notifications' => 'boolean',
         'settings.sms_provider' => 'required|in:twilio,africastalking,infobip',
-        'settings.twilio_account_sid' => 'nullable|required_if:sms_provider,twilio|string|max:255',
-        'settings.twilio_auth_token' => 'nullable|required_if:sms_provider,twilio|string|max:255',
-        'settings.twilio_phone_number' => 'nullable|required_if:sms_provider,twilio|string|max:20',
-        'settings.africastalking_username' => 'nullable|required_if:sms_provider,africastalking|string|max:255',
-        'settings.africastalking_api_key' => 'nullable|required_if:sms_provider,africastalking|string|max:255',
-        'settings.infobip_api_key' => 'nullable|required_if:sms_provider,infobip|string|max:255',
-        'settings.infobip_base_url' => 'nullable|required_if:sms_provider,infobip|url|max:255',
+        'settings.twilio_account_sid' => 'nullable|required_if:settings.sms_provider,twilio|string|max:255',
+        'settings.twilio_auth_token' => 'nullable|required_if:settings.sms_provider,twilio|string|max:255',
+        'settings.twilio_phone_number' => 'nullable|required_if:settings.sms_provider,twilio|string|max:20',
+        'settings.africastalking_username' => 'nullable|required_if:settings.sms_provider,africastalking|string|max:255',
+        'settings.africastalking_api_key' => 'nullable|required_if:settings.sms_provider,africastalking|string|max:255',
+        'settings.infobip_api_key' => 'nullable|required_if:settings.sms_provider,infobip|string|max:255',
+        'settings.infobip_base_url' => 'nullable|required_if:settings.sms_provider,infobip|url|max:255',
         'settings.enable_chat_support' => 'boolean',
         'settings.support_email' => 'nullable|email|max:255',
         'settings.support_phone' => 'nullable|string|max:20',
@@ -90,7 +90,7 @@ class Settings extends Component
         'settings.enable_live_chat' => 'boolean',
         'settings.chat_widget_position' => 'required|in:bottom-right,bottom-left,top-right,top-left',
         'settings.enable_help_center' => 'boolean',
-        'settings.help_center_url' => 'nullable|url|max:500',
+        'settings.help_center_url' => 'nullable|string|max:500',
         'settings.enable_faq' => 'boolean',
         'settings.enable_ticket_system' => 'boolean',
         'settings.ticket_email' => 'nullable|email|max:255',
@@ -303,26 +303,25 @@ class Settings extends Component
 
     private function loadSettings(): void
     {
+        $platformFields = $this->platformFieldMap();
+
         foreach ($this->settings as $key => $default) {
+            if (isset($platformFields[$key])) {
+                $this->settings[$key] = SettingsService::get($platformFields[$key][0], $default);
+
+                continue;
+            }
+
             $setting = Setting::where('key', $key)->first();
             if ($setting) {
                 $this->settings[$key] = $this->castSettingValue($setting->value, $setting->type);
-            } elseif ($key === 'commission_rate') {
-                $this->settings[$key] = SettingsService::commissionRate();
             }
         }
     }
 
     private function castSettingValue($value, string $type)
     {
-        return match ($type) {
-            'boolean' => (bool) $value,
-            'integer' => (int) $value,
-            'float' => (float) $value,
-            'array' => json_decode($value, true),
-            'json' => json_decode($value, true),
-            default => $value,
-        };
+        return Setting::castValue($value, $type);
     }
 
     public function switchCategory(string $category): void
@@ -332,7 +331,8 @@ class Settings extends Component
 
     public function saveSettings(): void
     {
-        $this->validate();
+        $this->normalizeBlankSettings();
+        $this->validate($this->rulesForActiveCategory());
 
         $changedSettings = [];
         $categorySettings = $this->categories[$this->activeCategory]['settings'] ?? [];
@@ -341,24 +341,24 @@ class Settings extends Component
             if (array_key_exists($key, $this->settings)) {
                 $oldValue = Setting::where('key', $key)->value('value');
                 $newValue = $this->settings[$key];
+                [$storedValue, $type] = $this->storedSetting($newValue);
 
-                $setting = Setting::updateOrCreate(
+                Setting::updateOrCreate(
                     ['key' => $key],
                     [
-                        'value' => is_array($newValue) ? json_encode($newValue) : $newValue,
-                        'type' => gettype($newValue),
+                        'value' => $storedValue,
+                        'type' => $type,
                         'description' => $this->getSettingDescription($key),
                         'category' => $this->activeCategory,
                     ]
                 );
 
-                // Sync financial settings to SettingsService (PlatformSetting)
                 $this->syncToSettingsService($key, $newValue);
 
-                if ($oldValue !== $newValue) {
+                if ((string) $oldValue !== (string) $storedValue) {
                     $changedSettings[$key] = [
                         'old' => $oldValue,
-                        'new' => $newValue,
+                        'new' => $storedValue,
                     ];
                 }
             }
@@ -479,16 +479,77 @@ class Settings extends Component
     }
 
     /**
+     * Keys on this form that payments and withdrawals actually read from platform_settings.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    private function platformFieldMap(): array
+    {
+        return [
+            'commission_rate' => ['platform_commission_rate', 'float'],
+            'min_withdrawal_amount' => ['min_withdrawal_amount', 'integer'],
+            'max_withdrawal_amount' => ['max_withdrawal_daily', 'integer'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rulesForActiveCategory(): array
+    {
+        $keys = $this->categories[$this->activeCategory]['settings'] ?? [];
+        $rules = [];
+
+        foreach ($keys as $key) {
+            $ruleKey = "settings.{$key}";
+            if (isset($this->rules[$ruleKey])) {
+                $rules[$ruleKey] = $this->rules[$ruleKey];
+            }
+        }
+
+        return $rules;
+    }
+
+    private function normalizeBlankSettings(): void
+    {
+        foreach ($this->settings as $key => $value) {
+            if ($value === '') {
+                $this->settings[$key] = null;
+            }
+        }
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function storedSetting(mixed $value): array
+    {
+        if (is_bool($value)) {
+            return [$value ? '1' : '0', 'boolean'];
+        }
+
+        if (is_int($value)) {
+            return [(string) $value, 'integer'];
+        }
+
+        if (is_float($value)) {
+            return [(string) $value, 'float'];
+        }
+
+        if (is_array($value)) {
+            return [json_encode($value) ?: '[]', 'json'];
+        }
+
+        return [$value === null ? '' : (string) $value, 'string'];
+    }
+
+    /**
      * Map admin Settings keys → SettingsService (PlatformSetting) keys so that
      * Payment::getPlatformFeePercent() always reflects the admin-configured value.
      */
     private function syncToSettingsService(string $key, mixed $value): void
     {
-        $map = [
-            'commission_rate' => ['platform_commission_rate', 'float'],
-            'min_withdrawal_amount' => ['min_withdrawal_amount', 'integer'],
-            'max_withdrawal_amount' => ['max_withdrawal_daily', 'integer'],
-        ];
+        $map = $this->platformFieldMap();
 
         if (isset($map[$key])) {
             [$platformKey, $type] = $map[$key];
@@ -500,7 +561,7 @@ class Settings extends Component
                     default => $value,
                 },
                 $type,
-                'financial',
+                'payment',
                 auth()->id()
             );
         }

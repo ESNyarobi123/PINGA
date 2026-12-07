@@ -1901,6 +1901,7 @@ return [
         'clear_cache' => 'Futa Cache',
         'run_backup' => 'Fanya Backup',
         'save_settings' => 'Hifadhi Mipangilio',
+        'save_failed' => 'Mipangilio haijahifadhiwa. Rekebisha makosa hapa chini kisha ujaribu tena.',
         'cancel' => 'Ghairi',
         'confirm_clear_cache' => 'Futa cache yote ya programu?',
         'confirm_backup' => 'Anza backup sasa? Inaweza kuchukua muda.',

@@ -1896,6 +1896,7 @@ return [
         'clear_cache' => 'Clear Cache',
         'run_backup' => 'Run Backup',
         'save_settings' => 'Save Settings',
+        'save_failed' => 'Settings were not saved. Fix the errors below and try again.',
         'cancel' => 'Cancel',
         'confirm_clear_cache' => 'Clear all application cache?',
         'confirm_backup' => 'Run backup now? This may take a while.',

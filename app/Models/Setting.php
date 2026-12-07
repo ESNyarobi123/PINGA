@@ -24,10 +24,11 @@ class Setting extends Model
     public static function get(string $key, $default = null)
     {
         $setting = static::where('key', $key)->first();
+
         return $setting ? static::castValue($setting->value, $setting->type) : $default;
     }
 
-    public static function set(string $key, $value, string $type = 'string', string $description = null, string $category = 'general'): void
+    public static function set(string $key, $value, string $type = 'string', ?string $description = null, string $category = 'general'): void
     {
         static::updateOrCreate(
             ['key' => $key],
@@ -43,11 +44,10 @@ class Setting extends Model
     public static function castValue($value, string $type)
     {
         return match ($type) {
-            'boolean' => (bool) $value,
+            'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             'integer' => (int) $value,
-            'float' => (float) $value,
-            'array' => json_decode($value, true),
-            'json' => json_decode($value, true),
+            'float', 'double' => (float) $value,
+            'array', 'json' => json_decode((string) $value, true),
             default => $value,
         };
     }

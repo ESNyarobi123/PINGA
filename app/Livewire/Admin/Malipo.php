@@ -90,33 +90,53 @@ class Malipo extends Component
 
     private function loadSettings(): void
     {
-        $this->commissionRate = SettingsService::get('payment.commission_rate', '10');
-        $this->minWithdrawal = SettingsService::get('payment.min_withdrawal', '5000');
-        $this->maxWithdrawalDaily = SettingsService::get('payment.max_withdrawal_daily', '1000000');
-        $this->minDeposit = SettingsService::get('payment.min_deposit', '1000');
-        $this->autoReleaseDays = SettingsService::get('payment.auto_release_days', '7');
-        $this->payoutDelayHours = SettingsService::get('payment.payout_delay_hours', '24');
+        $this->commissionRate = $this->paymentSetting('platform_commission_rate', 10);
+        $this->minWithdrawal = $this->paymentSetting('min_withdrawal_amount', 5000);
+        $this->maxWithdrawalDaily = $this->paymentSetting('max_withdrawal_daily', 1000000);
+        $this->minDeposit = $this->paymentSetting('min_deposit_amount', 1000);
+        $this->autoReleaseDays = $this->paymentSetting('escrow_auto_release_days', 7);
+        $this->payoutDelayHours = $this->paymentSetting('auto_payout_delay_hours', 24);
 
         $this->subscriptionPrices = [
-            'msingi' => SettingsService::get('subscription.msingi_price', '15000'),
-            'kawaida' => SettingsService::get('subscription.kawaida_price', '45000'),
-            'bora' => SettingsService::get('subscription.bora_price', '120000'),
+            'msingi' => $this->paymentSetting('msingi_price', 15000),
+            'kawaida' => $this->paymentSetting('kawaida_price', 45000),
+            'bora' => $this->paymentSetting('bora_price', 120000),
         ];
+    }
+
+    private function paymentSetting(string $key, mixed $default): string
+    {
+        $value = SettingsService::get($key, $default);
+
+        return is_numeric($value) ? (string) $value : (string) $default;
     }
 
     public function saveSettings(): void
     {
-        try {
-            SettingsService::set('payment.commission_rate', $this->commissionRate);
-            SettingsService::set('payment.min_withdrawal', $this->minWithdrawal);
-            SettingsService::set('payment.max_withdrawal_daily', $this->maxWithdrawalDaily);
-            SettingsService::set('payment.min_deposit', $this->minDeposit);
-            SettingsService::set('payment.auto_release_days', $this->autoReleaseDays);
-            SettingsService::set('payment.payout_delay_hours', $this->payoutDelayHours);
+        $this->validate([
+            'commissionRate' => 'required|numeric|min:0|max:100',
+            'minWithdrawal' => 'required|numeric|min:0',
+            'maxWithdrawalDaily' => 'required|numeric|min:0',
+            'minDeposit' => 'required|numeric|min:0',
+            'autoReleaseDays' => 'required|integer|min:0',
+            'payoutDelayHours' => 'required|integer|min:0',
+            'subscriptionPrices.msingi' => 'required|numeric|min:0',
+            'subscriptionPrices.kawaida' => 'required|numeric|min:0',
+            'subscriptionPrices.bora' => 'required|numeric|min:0',
+        ]);
 
-            SettingsService::set('subscription.msingi_price', $this->subscriptionPrices['msingi'] ?? '');
-            SettingsService::set('subscription.kawaida_price', $this->subscriptionPrices['kawaida'] ?? '');
-            SettingsService::set('subscription.bora_price', $this->subscriptionPrices['bora'] ?? '');
+        try {
+            $adminId = auth()->id();
+            SettingsService::set('platform_commission_rate', (float) $this->commissionRate, 'float', 'payment', $adminId);
+            SettingsService::set('min_withdrawal_amount', (int) $this->minWithdrawal, 'integer', 'payment', $adminId);
+            SettingsService::set('max_withdrawal_daily', (int) $this->maxWithdrawalDaily, 'integer', 'payment', $adminId);
+            SettingsService::set('min_deposit_amount', (int) $this->minDeposit, 'integer', 'payment', $adminId);
+            SettingsService::set('escrow_auto_release_days', (int) $this->autoReleaseDays, 'integer', 'payment', $adminId);
+            SettingsService::set('auto_payout_delay_hours', (int) $this->payoutDelayHours, 'integer', 'payment', $adminId);
+
+            SettingsService::set('msingi_price', (int) ($this->subscriptionPrices['msingi'] ?? 0), 'integer', 'subscription', $adminId);
+            SettingsService::set('kawaida_price', (int) ($this->subscriptionPrices['kawaida'] ?? 0), 'integer', 'subscription', $adminId);
+            SettingsService::set('bora_price', (int) ($this->subscriptionPrices['bora'] ?? 0), 'integer', 'subscription', $adminId);
 
             $this->logAdminAction('update_payment_settings', null, [
                 'new' => [

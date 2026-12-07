@@ -667,13 +667,26 @@
                     @break
                 @endswitch
 
+                @if ($errors->any())
+                    <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+                        <p class="font-medium">{{ __('messages.admin_settings.save_failed') }}</p>
+                        <ul class="mt-2 list-disc space-y-1 pl-5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <div class="flex justify-end gap-3 pt-6 border-t border-zinc-200 dark:border-zinc-700">
                     <button type="button" wire:click="switchCategory('general')"
                             class="px-4 py-2 bg-zinc-200 hover:bg-zinc-300 text-zinc-700 rounded-lg text-sm font-medium transition">
                         {{ __('messages.admin_settings.cancel') }}
                     </button>
                     <button type="submit"
-                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+                            wire:loading.attr="disabled"
+                            wire:target="saveSettings"
+                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition">
                         💾 {{ __('messages.admin_settings.save_settings') }}
                     </button>
                 </div>

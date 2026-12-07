@@ -19,7 +19,7 @@ class SettingsService
         $setting = Cache::remember(
             "platform_setting:{$key}",
             now()->addHours(6),
-            fn() => PlatformSetting::where('key', $key)->first()
+            fn () => PlatformSetting::where('key', $key)->first()
         );
 
         if (! $setting) {
@@ -55,20 +55,22 @@ class SettingsService
             $value = json_encode($value);
         }
 
+        $group = $group ?? 'general';
+
         DB::transaction(function () use ($key, $value, $type, $group, $updatedBy) {
             PlatformSetting::updateOrCreate(
                 ['key' => $key],
                 [
                     'value' => $value,
                     'type' => $type,
-                    'group' => $group ?? 'general',
+                    'group' => $group,
                     'updated_by' => $updatedBy,
                 ]
             );
         });
 
-        // Clear cache
         Cache::forget("platform_setting:{$key}");
+        Cache::forget("platform_settings:group:{$group}");
         unset(static::$cache[$key]);
     }
 
