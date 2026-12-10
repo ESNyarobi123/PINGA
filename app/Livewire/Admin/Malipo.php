@@ -13,6 +13,7 @@ use App\Services\SettingsService;
 use App\Services\WithdrawalService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -111,19 +112,56 @@ class Malipo extends Component
         return is_numeric($value) ? (string) $value : (string) $default;
     }
 
+    /**
+     * Normalise human-typed numbers ("1,000,000" → "1000000", "9,5" → "9.5")
+     * before validation, so a comma never silently empties a field or fails
+     * a save.
+     */
+    private function normalizeNumericInputs(): void
+    {
+        foreach (['commissionRate', 'minWithdrawal', 'maxWithdrawalDaily', 'minDeposit', 'autoReleaseDays', 'payoutDelayHours'] as $property) {
+            $this->{$property} = $this->normalizeNumeric($this->{$property});
+        }
+
+        foreach (array_keys($this->subscriptionPrices) as $plan) {
+            $this->subscriptionPrices[$plan] = $this->normalizeNumeric($this->subscriptionPrices[$plan]);
+        }
+    }
+
+    private function normalizeNumeric(mixed $value): string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return '';
+        }
+
+        $value = preg_replace('/(\d),(?=\d{3}(\D|$))/', '$1', $value);
+
+        return str_replace(',', '.', $value);
+    }
+
     public function saveSettings(): void
     {
-        $this->validate([
-            'commissionRate' => 'required|numeric|min:0|max:100',
-            'minWithdrawal' => 'required|numeric|min:0',
-            'maxWithdrawalDaily' => 'required|numeric|min:0',
-            'minDeposit' => 'required|numeric|min:0',
-            'autoReleaseDays' => 'required|integer|min:0',
-            'payoutDelayHours' => 'required|integer|min:0',
-            'subscriptionPrices.msingi' => 'required|numeric|min:0',
-            'subscriptionPrices.kawaida' => 'required|numeric|min:0',
-            'subscriptionPrices.bora' => 'required|numeric|min:0',
-        ]);
+        $this->normalizeNumericInputs();
+
+        try {
+            $this->validate([
+                'commissionRate' => 'required|numeric|min:0|max:100',
+                'minWithdrawal' => 'required|numeric|min:0',
+                'maxWithdrawalDaily' => 'required|numeric|min:0',
+                'minDeposit' => 'required|numeric|min:0',
+                'autoReleaseDays' => 'required|integer|min:0',
+                'payoutDelayHours' => 'required|integer|min:0',
+                'subscriptionPrices.msingi' => 'required|numeric|min:0',
+                'subscriptionPrices.kawaida' => 'required|numeric|min:0',
+                'subscriptionPrices.bora' => 'required|numeric|min:0',
+            ]);
+        } catch (ValidationException $e) {
+            $this->dispatch('toast', message: __('messages.admin_malipo.settings_save_failed'), type: 'error');
+
+            throw $e;
+        }
 
         try {
             $adminId = auth()->id();

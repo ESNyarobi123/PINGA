@@ -53,6 +53,59 @@ test('an invalid commission rate is rejected and the stored rate stays unchanged
     expect(SettingsService::commissionRate())->toBe(10.0);
 });
 
+test('a rejected save raises a loud error toast', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    Livewire::actingAs($admin)
+        ->test(Settings::class)
+        ->set('activeCategory', 'financial')
+        ->set('settings.commission_rate', 150)
+        ->call('saveSettings')
+        ->assertHasErrors(['settings.commission_rate'])
+        ->assertDispatched('toast', type: 'error');
+});
+
+test('commission and withdrawal amounts typed with commas still save', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    Livewire::actingAs($admin)
+        ->test(Settings::class)
+        ->set('activeCategory', 'financial')
+        ->set('settings.commission_rate', '12,5')
+        ->set('settings.min_withdrawal_amount', '10,000')
+        ->set('settings.max_withdrawal_amount', '1,000,000')
+        ->call('saveSettings')
+        ->assertHasNoErrors();
+
+    SettingsService::clearCache();
+
+    expect(SettingsService::commissionRate())->toBe(12.5)
+        ->and(SettingsService::minWithdrawalAmount())->toBe(10000)
+        ->and(SettingsService::maxWithdrawalDaily())->toBe(1000000)
+        ->and(Setting::where('key', 'commission_rate')->value('value'))->toBe('12.5');
+
+    Livewire::actingAs($admin)
+        ->test(Settings::class)
+        ->assertSet('settings.commission_rate', 12.5)
+        ->assertSet('settings.min_withdrawal_amount', 10000)
+        ->assertSet('settings.max_withdrawal_amount', 1000000);
+});
+
+test('non numeric commission input is rejected with a visible error instead of vanishing', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    Livewire::actingAs($admin)
+        ->test(Settings::class)
+        ->set('activeCategory', 'financial')
+        ->set('settings.commission_rate', 'abc')
+        ->call('saveSettings')
+        ->assertHasErrors(['settings.commission_rate']);
+
+    SettingsService::clearCache();
+
+    expect(SettingsService::commissionRate())->toBe(10.0);
+});
+
 test('saving another settings tab is not blocked by unrelated fields', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
@@ -90,4 +143,27 @@ test('payment settings page saves the same commission the rest of the app reads'
     Livewire::actingAs($admin)
         ->test(Settings::class)
         ->assertSet('settings.commission_rate', 8.5);
+});
+
+test('payment settings accept comma typed amounts', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    Livewire::actingAs($admin)
+        ->test(Malipo::class)
+        ->set('commissionRate', '9,5')
+        ->set('minWithdrawal', '10,000')
+        ->set('maxWithdrawalDaily', '2,000,000')
+        ->call('saveSettings')
+        ->assertHasNoErrors();
+
+    SettingsService::clearCache();
+
+    expect(SettingsService::commissionRate())->toBe(9.5)
+        ->and(SettingsService::minWithdrawalAmount())->toBe(10000)
+        ->and(SettingsService::maxWithdrawalDaily())->toBe(2000000);
+
+    Livewire::actingAs($admin)
+        ->test(Malipo::class)
+        ->assertSet('commissionRate', '9.5')
+        ->assertSet('minWithdrawal', '10000');
 });

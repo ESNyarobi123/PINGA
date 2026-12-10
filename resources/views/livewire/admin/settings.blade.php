@@ -131,10 +131,7 @@
                             <div>
                                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.commission_rate') }}</label>
                                 <input wire:model.live="settings.commission_rate"
-                                       type="number"
-                                       min="0"
-                                       max="100"
-                                       step="0.1"
+                                       type="text" inputmode="decimal"
                                        class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                 @error('settings.commission_rate')
                                 <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -144,10 +141,7 @@
                             <div>
                                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.withdrawal_fee_rate') }}</label>
                                 <input wire:model.live="settings.withdrawal_fee_rate"
-                                       type="number"
-                                       min="0"
-                                       max="100"
-                                       step="0.1"
+                                       type="text" inputmode="decimal"
                                        class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                 @error('settings.withdrawal_fee_rate')
                                 <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -157,8 +151,7 @@
                             <div>
                                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.min_withdrawal') }}</label>
                                 <input wire:model.live="settings.min_withdrawal_amount"
-                                       type="number"
-                                       min="0"
+                                       type="text" inputmode="decimal"
                                        class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                 @error('settings.min_withdrawal_amount')
                                 <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -168,8 +161,7 @@
                             <div>
                                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.max_withdrawal') }}</label>
                                 <input wire:model.live="settings.max_withdrawal_amount"
-                                       type="number"
-                                       min="0"
+                                       type="text" inputmode="decimal"
                                        class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                 @error('settings.max_withdrawal_amount')
                                 <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -255,7 +247,7 @@
                                     <div>
                                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">SMTP Port</label>
                                         <input wire:model.live="settings.mail_port"
-                                               type="number"
+                                               type="text" inputmode="decimal"
                                                class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                     </div>
                                     <div>
@@ -388,33 +380,25 @@
                                     <div>
                                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.session_lifetime') }}</label>
                                         <input wire:model.live="settings.session_lifetime"
-                                               type="number"
-                                               min="60"
-                                               max="10080"
+                                               type="text" inputmode="decimal"
                                                class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.max_login_attempts') }}</label>
                                         <input wire:model.live="settings.max_login_attempts"
-                                               type="number"
-                                               min="1"
-                                               max="10"
+                                               type="text" inputmode="decimal"
                                                class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.lockout_duration') }}</label>
                                         <input wire:model.live="settings.lockout_duration"
-                                               type="number"
-                                               min="1"
-                                               max="60"
+                                               type="text" inputmode="decimal"
                                                class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.min_password_length') }}</label>
                                         <input wire:model.live="settings.password_min_length"
-                                               type="number"
-                                               min="6"
-                                               max="50"
+                                               type="text" inputmode="decimal"
                                                class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                     </div>
                                 </div>
@@ -497,9 +481,7 @@
                                     <div>
                                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_settings.backup_retention') }}</label>
                                         <input wire:model.live="settings.backup_retention_days"
-                                               type="number"
-                                               min="1"
-                                               max="365"
+                                               type="text" inputmode="decimal"
                                                class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
                                     </div>
                                 </div>

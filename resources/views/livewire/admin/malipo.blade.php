@@ -582,44 +582,43 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_malipo.commission_rate') }}</label>
-                            <input wire:model.live="commissionRate" 
-                                   type="number" 
-                                   step="0.1"
+                            <input wire:model.live="commissionRate"
+                                   type="text" inputmode="decimal"
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('commissionRate') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_malipo.min_withdrawal') }}</label>
                             <input wire:model.live="minWithdrawal" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('minWithdrawal') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_malipo.max_withdrawal_daily') }}</label>
                             <input wire:model.live="maxWithdrawalDaily" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('maxWithdrawalDaily') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_malipo.min_deposit') }}</label>
                             <input wire:model.live="minDeposit" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('minDeposit') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_malipo.auto_release_days') }}</label>
                             <input wire:model.live="autoReleaseDays" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('autoReleaseDays') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.admin_malipo.payout_delay') }}</label>
                             <input wire:model.live="payoutDelayHours" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('payoutDelayHours') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
@@ -633,21 +632,21 @@
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Msingi (TZS)</label>
                             <input wire:model.live="subscriptionPrices.msingi" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('subscriptionPrices.msingi') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kawaida (TZS)</label>
                             <input wire:model.live="subscriptionPrices.kawaida" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('subscriptionPrices.kawaida') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Bora (TZS)</label>
                             <input wire:model.live="subscriptionPrices.bora" 
-                                   type="number" 
+                                   type="text" inputmode="decimal" 
                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                             @error('subscriptionPrices.bora') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>

@@ -6,10 +6,30 @@ use App\Models\AdminAuditLog;
 use App\Models\Setting;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class Settings extends Component
 {
+    /**
+     * Numeric form keys whose typed values may contain thousand separators,
+     * decimal commas or stray spaces (e.g. "1,000,000", "12,5", " 8 ").
+     *
+     * @var array<int, string>
+     */
+    private const NUMERIC_SETTING_KEYS = [
+        'commission_rate',
+        'min_withdrawal_amount',
+        'max_withdrawal_amount',
+        'withdrawal_fee_rate',
+        'mail_port',
+        'session_lifetime',
+        'max_login_attempts',
+        'lockout_duration',
+        'password_min_length',
+        'backup_retention_days',
+    ];
+
     public array $settings = [];
 
     public array $categories = [];
@@ -332,7 +352,20 @@ class Settings extends Component
     public function saveSettings(): void
     {
         $this->normalizeBlankSettings();
-        $this->validate($this->rulesForActiveCategory());
+
+        foreach (self::NUMERIC_SETTING_KEYS as $key) {
+            if (array_key_exists($key, $this->settings) && $this->settings[$key] !== null) {
+                $this->settings[$key] = $this->normalizeNumeric($this->settings[$key]);
+            }
+        }
+
+        try {
+            $this->validate($this->rulesForActiveCategory());
+        } catch (ValidationException $e) {
+            $this->dispatch('toast', message: __('messages.admin_settings.save_failed'), type: 'error');
+
+            throw $e;
+        }
 
         $changedSettings = [];
         $categorySettings = $this->categories[$this->activeCategory]['settings'] ?? [];
@@ -366,8 +399,8 @@ class Settings extends Component
 
         if (! empty($changedSettings)) {
             $this->logAdminAction('update_settings', null, [
-                'category' => $this->activeCategory,
-                'changes' => $changedSettings,
+                'old' => array_map(fn (array $change) => $change['old'], $changedSettings),
+                'new' => array_map(fn (array $change) => $change['new'], $changedSettings),
             ]);
 
             // Clear relevant caches
@@ -517,6 +550,26 @@ class Settings extends Component
                 $this->settings[$key] = null;
             }
         }
+    }
+
+    /**
+     * Normalise a human-typed number: "1,000,000" → 1000000, "12,5" → 12.5,
+     * " 8 " → 8. Non-numeric input is returned untouched so validation
+     * rejects it with a visible error instead of the browser silently
+     * emptying the field.
+     */
+    private function normalizeNumeric(mixed $value): int|float|string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return '';
+        }
+
+        $value = preg_replace('/(\d),(?=\d{3}(\D|$))/', '$1', $value);
+        $value = str_replace(',', '.', $value);
+
+        return is_numeric($value) ? $value + 0 : $value;
     }
 
     /**
